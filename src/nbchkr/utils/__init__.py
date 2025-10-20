@@ -148,23 +148,4 @@ def check(
         if get_score(cell) > 0:
             score = get_score(cell)
             maximum_score += score
-            try:
-                outputs = cell["outputs"][0]
-                if outputs["output_type"] == "error":
-                    question_feedback = outputs["evalue"]
-                    feedback_md += f"""
-{question_feedback}
-
-0 / {score}
-"""
-            except IndexError:
-                assertion = cell["source"]
-                feedback_md += f"""
-Assertion passed:
-
-    {assertion}
-
-{score} / {score}
-"""
-                total_score += score
     return total_score, maximum_score, feedback_md
