@@ -105,20 +105,23 @@ def get_tags(cell: dict, tag_seperator: str = "|") -> Optional[str]:
         return None
 
 
-def get_score(cell: dict, score_regex_pattern=None) -> int:
+def get_score(cell: dict, score_regex_pattern=None) ->int:
     """
     Given a `cell` of a notebook, return the score as defined by the
     `score_regex_pattern`.
     """
     if score_regex_pattern is None:
         score_regex_pattern = SCORE_REGEX
-    tags = get_tags(cell)
-    if tags is not None:
-        search = re.search(pattern=score_regex_pattern, string=tags)
-        try:
-            return int(search.group(1))  # type: ignore
-        except AttributeError:
-            return 0
+    
+    try:
+        tags = cell["metadata"]["tags"]
+        for tag in tags:
+            match = score_regex_pattern.search(tag)
+            if match:
+                return int(match.group(1))
+    except KeyError:
+        pass
+    
     return 0
 
 
