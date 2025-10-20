@@ -87,10 +87,6 @@ def add_checks(nb_node: dict, source_nb_node: dict, answer_tag_regex=None) -> di
         for tag in cell["metadata"].get("tags", [])
         if bool(re.match(pattern=answer_tag_regex, string=tag))
     }
-    for i, cell in enumerate(source_nb_node["cells"]):
-        for tag in cell["metadata"].get("tags", []):
-            if tag in answers:
-                source_nb_node["cells"][i] = answers[tag]
     return source_nb_node
 
 
