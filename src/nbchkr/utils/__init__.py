@@ -79,8 +79,6 @@ def add_checks(nb_node: dict, source_nb_node: dict, answer_tag_regex=None) -> di
 
     This is used to add a student's answers to the source notebook.
     """
-    if answer_tag_regex is None:
-        answer_tag_regex = ANSWER_TAG_REGEX
     answers = {
         tag: cell
         for cell in nb_node["cells"]
