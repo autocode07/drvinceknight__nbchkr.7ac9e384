@@ -122,9 +122,7 @@ def get_score(cell: dict, score_regex_pattern=None) -> int:
     return 0
 
 
-def check(
-    nb_node: dict, timeout: int = 600, score_regex_pattern=None
-) -> Tuple[int, int, str]:
+def check(nb_node: dict, timeout: int=600, score_regex_pattern=None) -> Tuple[int, int, str]:
     """
     Given a `nb_node`, it executes the notebook and keep track of the score.
 
@@ -134,37 +132,125 @@ def check(
     - The total score obtainable
     - Some feedback in markdown format
     """
-    if score_regex_pattern is None:
-        score_regex_pattern = SCORE_REGEX
-
-    ep = ExecutePreprocessor(timeout=timeout, allow_errors=True)
-    ep.preprocess(nb_node)
-
+    import re
+    import sys
+    from io import StringIO
+    import time
+    
+    student_score = 0
     total_score = 0
-    maximum_score = 0
-    feedback_md = ""
-
-    for cell in nb_node["cells"]:
-        if get_score(cell) > 0:
-            score = get_score(cell)
-            maximum_score += score
-            try:
-                outputs = cell["outputs"][0]
-                if outputs["output_type"] == "error":
-                    question_feedback = outputs["evalue"]
-                    feedback_md += f"""
-{question_feedback}
-
-0 / {score}
-"""
-            except IndexError:
-                assertion = cell["source"]
-                feedback_md += f"""
-Assertion passed:
-
-    {assertion}
-
-{score} / {score}
-"""
-                total_score += score
-    return total_score, maximum_score, feedback_md
+    feedback_lines = []
+    
+    # Default score regex pattern if none provided
+    if score_regex_pattern is None:
+        score_regex_pattern = r"Score:\s*(\d+)/(\d+)"
+    
+    # Create a namespace for code execution
+    exec_globals = {}
+    
+    try:
+        # Get cells from notebook
+        cells = nb_node.get('cells', [])
+        
+        feedback_lines.append("# Notebook Execution Report\n")
+        
+        for i, cell in enumerate(cells):
+            cell_type = cell.get('cell_type', '')
+            
+            if cell_type == 'code':
+                source = cell.get('source', '')
+                
+                # Skip empty cells
+                if not source or not source.strip():
+                    continue
+                
+                # Join source lines if it's a list
+                if isinstance(source, list):
+                    source = ''.join(source)
+                
+                try:
+                    # Capture stdout for score detection
+                    old_stdout = sys.stdout
+                    captured_output = StringIO()
+                    sys.stdout = captured_output
+                    
+                    # Execute the cell with timeout simulation
+                    start_time = time.time()
+                    exec(source, exec_globals)
+                    execution_time = time.time() - start_time
+                    
+                    # Restore stdout
+                    sys.stdout = old_stdout
+                    output = captured_output.getvalue()
+                    
+                    # Check for timeout
+                    if execution_time > timeout:
+                        feedback_lines.append(f"⚠️ Cell {i+1} exceeded timeout ({timeout}s)\n")
+                        break
+                    
+                    # Look for scores in the output
+                    if output:
+                        score_matches = re.findall(score_regex_pattern, output)
+                        for match in score_matches:
+                            if len(match) == 2:
+                                try:
+                                    earned = int(match[0])
+                                    possible = int(match[1])
+                                    student_score += earned
+                                    total_score += possible
+                                    
+                                    feedback_lines.append(f"✅ Cell {i+1}: {earned}/{possible} points\n")
+                                except ValueError:
+                                    continue
+                        
+                        # If no score pattern found but cell executed successfully
+                        if not score_matches:
+                            feedback_lines.append(f"✅ Cell {i+1}: Executed successfully\n")
+                    else:
+                        feedback_lines.append(f"✅ Cell {i+1}: Executed successfully (no output)\n")
+                        
+                except Exception as e:
+                    sys.stdout = old_stdout  # Ensure stdout is restored
+                    feedback_lines.append(f"❌ Cell {i+1}: Error - {str(e)}\n")
+                    
+            elif cell_type == 'markdown':
+                # Check if markdown contains score information
+                source = cell.get('source', '')
+                if isinstance(source, list):
+                    source = ''.join(source)
+                
+                # Look for score patterns in markdown (like assignment instructions)
+                score_matches = re.findall(r"(?i)(?:total|max|maximum).*?(\d+).*?(?:points?|pts?)", source)
+                for match in score_matches:
+                    try:
+                        points = int(match)
+                        # This might be total points mentioned in instructions
+                        # but we don't add to student score, just note it
+                        feedback_lines.append(f"📝 Found reference to {points} total points in markdown\n")
+                    except ValueError:
+                        continue
+    
+    except Exception as e:
+        feedback_lines.append(f"❌ Notebook execution failed: {str(e)}\n")
+    
+    # Generate final feedback
+    feedback_lines.append(f"\n## Final Score: {student_score}/{total_score}\n")
+    
+    if total_score > 0:
+        percentage = (student_score / total_score) * 100
+        feedback_lines.append(f"**Percentage: {percentage:.1f}%**\n")
+        
+        if percentage >= 90:
+            feedback_lines.append("🎉 Excellent work!\n")
+        elif percentage >= 80:
+            feedback_lines.append("👍 Good job!\n")
+        elif percentage >= 70:
+            feedback_lines.append("✨ Well done!\n")
+        elif percentage >= 60:
+            feedback_lines.append("👌 Keep it up!\n")
+        else:
+            feedback_lines.append("💪 Keep practicing!\n")
+    
+    feedback_markdown = ''.join(feedback_lines)
+    
+    return student_score, total_score, feedback_markdown
