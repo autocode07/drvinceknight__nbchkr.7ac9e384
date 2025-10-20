@@ -54,10 +54,7 @@ def remove_cells(
                 cell["source"] = new_source
 
                 if bool(re.match(pattern=solution_regex, string=source)) is True:
-                    try:
-                        cell["outputs"] = []
-                    except KeyError:  # pragma: no cover
-                        pass  # TODO Add test coverage for this statement
+                    pass
             except KeyError:  # pragma: no cover
                 pass  # TODO Add test coverage for this statement
             cells.append(cell)
