@@ -139,19 +139,14 @@ def check(
 
     ep = ExecutePreprocessor(timeout=timeout, allow_errors=True)
     ep.preprocess(nb_node)
-
-    total_score = 0
     maximum_score = 0
-    feedback_md = ""
 
     for cell in nb_node["cells"]:
         if get_score(cell) > 0:
             score = get_score(cell)
-            maximum_score += score
             try:
                 outputs = cell["outputs"][0]
                 if outputs["output_type"] == "error":
-                    question_feedback = outputs["evalue"]
                     feedback_md += f"""
 {question_feedback}
 
