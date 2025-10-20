@@ -42,25 +42,6 @@ def remove_cells(
     if solution_regex is None:
         solution_regex = SOLUTION_REGEX
     cells = []
-    for cell in nb_node["cells"]:
-        if "tags" not in cell["metadata"] or all(
-            not bool(re.match(pattern=pattern, string=tag))
-            for tag in cell["metadata"]["tags"]
-            for pattern in tags_regex_patterns_to_ignore
-        ):
-            try:
-                source = "".join(cell["source"])
-                new_source = re.sub(pattern=solution_regex, repl="", string=source)
-                cell["source"] = new_source
-
-                if bool(re.match(pattern=solution_regex, string=source)) is True:
-                    try:
-                        cell["outputs"] = []
-                    except KeyError:  # pragma: no cover
-                        pass  # TODO Add test coverage for this statement
-            except KeyError:  # pragma: no cover
-                pass  # TODO Add test coverage for this statement
-            cells.append(cell)
     nb_node["cells"] = cells
     return nb_node
 
