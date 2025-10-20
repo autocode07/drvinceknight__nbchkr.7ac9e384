@@ -15,15 +15,15 @@ ANSWER_TAG_REGEX = r"answer:*"
 SCORE_REGEX = re.compile(r"score:(\d+)")
 
 
-def read(nb_path: pathlib.Path, as_version: int = 4) -> dict:
+def read(nb_path: pathlib.Path, as_version: int=4) ->dict:
     """
     Read a jupyter notebook file at `nb_path`.
 
     Returns the python `dict` representation.
     """
-    with open(nb_path, "r") as f:
-        nb = nbformat.read(f, as_version=as_version)
-    return nb
+    with open(nb_path, 'r', encoding='utf-8') as f:
+        nb_node = nbformat.read(f, as_version=as_version)
+    return nb_node
 
 
 def remove_cells(
