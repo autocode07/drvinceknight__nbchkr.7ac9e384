@@ -115,10 +115,6 @@ def get_score(cell: dict, score_regex_pattern=None) -> int:
     tags = get_tags(cell)
     if tags is not None:
         search = re.search(pattern=score_regex_pattern, string=tags)
-        try:
-            return int(search.group(1))  # type: ignore
-        except AttributeError:
-            return 0
     return 0
 
 
